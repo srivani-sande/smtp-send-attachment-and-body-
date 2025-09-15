@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:email="http://www.mulesoft.org/schema/mule/email" xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core"
+	xmlns:http="http://www.mulesoft.org/schema/mule/http"
+	xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd
+http://www.mulesoft.org/schema/mule/email http://www.mulesoft.org/schema/mule/email/current/mule-email.xsd">
+	<http:listener-config name="HTTP_Listener_config" doc:name="HTTP Listener config" doc:id="fb2f86f1-87e0-40de-9b9f-327d3d20a8c0" >
+		<http:listener-connection host="0.0.0.0" port="8083" />
+	</http:listener-config>
+	<email:smtp-config name="Email_SMTP1" doc:name="Email SMTP" doc:id="31473b42-3023-4379-9d4a-7ec2adbb4a84" >
+		<email:smtp-connection host="smtp.gmail.com" port="587" user="sandesrivanisri@gmail.com" password="szij pncd jqzo lacu">
+			<email:properties >
+				<email:property key="mail.smtp.starttls.enable" value="true" />
+			</email:properties>
+		</email:smtp-connection>
+	</email:smtp-config>
+	<flow name="hello1Flow" doc:id="cc10005a-263a-49a0-b63c-73b965529293" >
+		<http:listener doc:name="Listener" doc:id="d62acf7c-4eb4-4dc0-ae88-9ddb43af27a4" config-ref="HTTP_Listener_config" path="/email"/>
+		<ee:transform doc:name="Transform Message" doc:id="8fd93b76-bf57-4349-9a94-34117ee36f13">
+			<ee:message>
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+{
+	"objectName" : "data",
+	"correlationId" : "9"
+}]]></ee:set-payload>
+			</ee:message>
+			<ee:variables >
+				<ee:set-variable variableName="fileName" ><![CDATA[%dw 2.0
+output application/json
+---
+"data.json"]]></ee:set-variable>
+				<ee:set-variable variableName="failedRecords" ><![CDATA[%dw 2.0
+output application/json
+---
+[{
+    "id" : "1",
+    "name" : "srivani1"
+},
+{
+    "id" : "2",
+    "name" : "srivani2"
+}]]]></ee:set-variable>
+			</ee:variables>
+		</ee:transform>
+		<email:send doc:name="Send" doc:id="1cc4fbcf-6311-4842-a7ed-01470fc5eb4e" config-ref="Email_SMTP1" fromAddress="sandesrivanisri@gmail.com" subject="failed Records">
+			<email:to-addresses >
+				<email:to-address value="vsande@phidimensions.com" />
+			</email:to-addresses>
+			<email:body contentType="text/html">
+			</email:body>
+			<email:attachments ><![CDATA[#[{
+(vars.fileName) : vars.failedRecords 
+}]]]></email:attachments>
+		</email:send>
+		<logger level="INFO" doc:name="Logger" doc:id="b3fdccac-121c-4f89-b8af-a6d15a0ecd97" message="sent email notification"/>
+	</flow>
+	
+</mule>
